@@ -4,101 +4,260 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Join Me for a Drink?</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: '#6366f1'
-          }
-        }
-      }
-    }
-  </script>
   <style>
-    body { -webkit-tap-highlight-color: transparent; }
-    .toggle-btn.active-yes { @apply bg-green-500 text-white border-green-500; }
-    .toggle-btn.active-no  { @apply bg-red-400 text-white border-red-400; }
-    details > summary { list-style: none; }
-    details > summary::-webkit-details-marker { display: none; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8fafc;
+      min-height: 100vh;
+      color: #334155;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .container {
+      max-width: 448px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Header */
+    .header { text-align: center; }
+    .header h1 { font-size: 1.5rem; font-weight: 700; color: #1e293b; }
+    .header p  { font-size: 0.875rem; color: #64748b; margin-top: 0.25rem; }
+
+    /* Card base */
+    .card {
+      background: white;
+      border-radius: 1rem;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    /* Stats bar */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      text-align: center;
+      padding: 1rem;
+    }
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #334155;
+      transition: color 0.2s;
+    }
+    .stat-value.over-limit { color: #ef4444; }
+    .stat-label  { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+    .stat-limit  { color: #cbd5e1; }
+    .stat-last   { font-size: 0.9rem; font-weight: 600; color: #334155; padding-top: 4px; }
+
+    /* Questions */
+    .questions    { padding: 1.25rem; }
+    .question-list { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.25rem; }
+    .question-row  { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .question-text { font-size: 0.875rem; font-weight: 500; color: #334155; line-height: 1.4; }
+    .toggle-group  { display: flex; gap: 0.5rem; flex-shrink: 0; }
+
+    .toggle-btn {
+      padding: 0.375rem 1rem;
+      border-radius: 9999px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.875rem;
+      color: #64748b;
+      background: white;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      font-family: inherit;
+    }
+    .toggle-btn:hover { background: #f1f5f9; }
+    .toggle-btn.active-yes { background: #22c55e; color: white; border-color: #22c55e; }
+    .toggle-btn.active-no  { background: #f87171; color: white; border-color: #f87171; }
+    .toggle-btn.needs-answer { border-color: #818cf8; border-width: 2px; }
+
+    /* Check button */
+    .check-btn {
+      width: 100%;
+      background: #6366f1;
+      color: white;
+      font-weight: 600;
+      padding: 0.75rem;
+      border-radius: 0.75rem;
+      border: none;
+      font-size: 0.875rem;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .check-btn:hover  { background: #4f46e5; }
+    .check-btn:active { background: #4338ca; }
+
+    /* Result cards */
+    .result-card {
+      border-radius: 1rem;
+      padding: 1.25rem;
+      border: 1px solid;
+    }
+    .result-card.green  { background: #f0fdf4; border-color: #bbf7d0; }
+    .result-card.amber  { background: #fffbeb; border-color: #fde68a; }
+    .result-card.red    { background: #fef2f2; border-color: #fecaca; }
+    .result-card.indigo { background: #eef2ff; border-color: #c7d2fe; text-align: center; }
+
+    .result-title   { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .result-emoji   { font-size: 1.5rem; }
+    .result-heading { font-weight: 700; font-size: 1.125rem; }
+    .green  .result-heading { color: #15803d; }
+    .amber  .result-heading { color: #b45309; }
+    .red    .result-heading { color: #b91c1c; }
+    .indigo .result-heading { color: #3730a3; }
+
+    .result-list    { list-style: none; display: flex; flex-direction: column; gap: 0.375rem; }
+    .result-list li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; }
+    .green .result-list li { color: #16a34a; }
+    .red   .result-list li { color: #dc2626; }
+    .result-list .icon { flex-shrink: 0; margin-top: 1px; }
+
+    .result-body { font-size: 0.875rem; color: #92400e; line-height: 1.5; margin-bottom: 0.75rem; }
+
+    .recorded-emoji { font-size: 2rem; margin-bottom: 0.25rem; }
+    .recorded-title { font-weight: 700; color: #3730a3; }
+    .recorded-sub   { font-size: 0.875rem; color: #6366f1; margin-top: 0.25rem; }
+
+    /* Action buttons inside result cards */
+    .btn-row { display: flex; gap: 0.75rem; margin-top: 0.75rem; }
+    .action-btn {
+      flex: 1;
+      padding: 0.625rem;
+      border-radius: 0.75rem;
+      border: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .action-btn.primary-green { background: #22c55e; color: white; }
+    .action-btn.primary-green:hover { background: #16a34a; }
+    .action-btn.primary-amber { background: #f59e0b; color: white; }
+    .action-btn.primary-amber:hover { background: #d97706; }
+    .action-btn.secondary-amber { background: white; border: 1px solid #fcd34d; color: #92400e; }
+    .action-btn.secondary-amber:hover { background: #fef9c3; }
+
+    /* History */
+    .history { overflow: hidden; }
+    .history summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #475569;
+      list-style: none;
+    }
+    .history summary::-webkit-details-marker { display: none; }
+    .history-chevron {
+      width: 1rem;
+      height: 1rem;
+      color: #94a3b8;
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+    details[open] .history-chevron { transform: rotate(180deg); }
+    .history-list  { padding: 0 1.25rem 1rem; max-height: 16rem; overflow-y: auto; }
+    .history-empty { font-size: 0.875rem; color: #94a3b8; text-align: center; padding: 0.5rem 0; }
+    .history-item  {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-date { font-size: 0.875rem; color: #334155; }
+    .history-rel  { font-size: 0.75rem; color: #94a3b8; }
+
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="bg-slate-50 min-h-screen font-sans">
+<body>
 
-  <div class="max-w-md mx-auto px-4 py-8 space-y-5">
+  <div class="container">
 
     <!-- Header -->
-    <div class="text-center">
-      <h1 class="text-2xl font-bold text-slate-800">Join Me for a Drink?</h1>
-      <p class="text-sm text-slate-500 mt-1">Let's think this through.</p>
+    <div class="header">
+      <h1>Join Me for a Drink?</h1>
+      <p>Let's think this through.</p>
     </div>
 
     <!-- Stats Bar -->
-    <div id="stats" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 grid grid-cols-3 gap-2 text-center">
+    <div class="card stats">
       <div>
-        <div id="stat-today" class="text-2xl font-bold text-slate-700">—</div>
-        <div class="text-xs text-slate-400 mt-0.5">today <span class="text-slate-300">/2</span></div>
+        <div id="stat-today" class="stat-value">—</div>
+        <div class="stat-label">today <span class="stat-limit">/2</span></div>
       </div>
       <div>
-        <div id="stat-week" class="text-2xl font-bold text-slate-700">—</div>
-        <div class="text-xs text-slate-400 mt-0.5">this week <span class="text-slate-300">/4</span></div>
+        <div id="stat-week" class="stat-value">—</div>
+        <div class="stat-label">this week <span class="stat-limit">/4</span></div>
       </div>
       <div>
-        <div id="stat-last" class="text-sm font-semibold text-slate-700 leading-tight pt-1">—</div>
-        <div class="text-xs text-slate-400 mt-0.5">last drink</div>
+        <div id="stat-last" class="stat-last">—</div>
+        <div class="stat-label">last drink</div>
       </div>
     </div>
 
     <!-- Questions -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+    <div class="card questions">
+      <div class="question-list">
 
-      <div class="space-y-4">
-        <!-- Q1 -->
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-slate-700 font-medium text-sm leading-snug">Special occasion?</span>
-          <div class="flex gap-2 shrink-0" data-question="occasion">
-            <button class="toggle-btn px-4 py-1.5 rounded-full border border-slate-300 text-sm text-slate-500 transition-all" data-val="yes">Yes</button>
-            <button class="toggle-btn px-4 py-1.5 rounded-full border border-slate-300 text-sm text-slate-500 transition-all" data-val="no">No</button>
+        <div class="question-row">
+          <span class="question-text">Special occasion?</span>
+          <div class="toggle-group" data-question="occasion">
+            <button class="toggle-btn" data-val="yes">Yes</button>
+            <button class="toggle-btn" data-val="no">No</button>
           </div>
         </div>
 
-        <!-- Q2 -->
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-slate-700 font-medium text-sm leading-snug">With others?</span>
-          <div class="flex gap-2 shrink-0" data-question="others">
-            <button class="toggle-btn px-4 py-1.5 rounded-full border border-slate-300 text-sm text-slate-500 transition-all" data-val="yes">Yes</button>
-            <button class="toggle-btn px-4 py-1.5 rounded-full border border-slate-300 text-sm text-slate-500 transition-all" data-val="no">No</button>
+        <div class="question-row">
+          <span class="question-text">With others?</span>
+          <div class="toggle-group" data-question="others">
+            <button class="toggle-btn" data-val="yes">Yes</button>
+            <button class="toggle-btn" data-val="no">No</button>
           </div>
         </div>
 
-        <!-- Q3 -->
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-slate-700 font-medium text-sm leading-snug">Is there something else you could have instead?</span>
-          <div class="flex gap-2 shrink-0" data-question="alternative">
-            <button class="toggle-btn px-4 py-1.5 rounded-full border border-slate-300 text-sm text-slate-500 transition-all" data-val="yes">Yes</button>
-            <button class="toggle-btn px-4 py-1.5 rounded-full border border-slate-300 text-sm text-slate-500 transition-all" data-val="no">No</button>
+        <div class="question-row">
+          <span class="question-text">Is there something else you could have instead?</span>
+          <div class="toggle-group" data-question="alternative">
+            <button class="toggle-btn" data-val="yes">Yes</button>
+            <button class="toggle-btn" data-val="no">No</button>
           </div>
         </div>
+
       </div>
 
-      <button id="check-btn" class="w-full bg-indigo-500 hover:bg-indigo-600 active:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-colors text-sm shadow-sm">
-        Check
-      </button>
+      <button id="check-btn" class="check-btn">Check</button>
     </div>
 
     <!-- Result Card -->
     <div id="result" class="hidden"></div>
 
     <!-- History -->
-    <details id="history-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <summary class="flex items-center justify-between px-5 py-4 cursor-pointer select-none">
-        <span class="text-sm font-semibold text-slate-600">Drink history</span>
-        <svg id="history-chevron" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <details class="card history">
+      <summary>
+        Drink history
+        <svg class="history-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
         </svg>
       </summary>
-      <div id="history-list" class="px-5 pb-4 space-y-2 max-h-64 overflow-y-auto"></div>
+      <div id="history-list" class="history-list"></div>
     </details>
 
   </div>
@@ -169,11 +328,11 @@
     // ── Rules ─────────────────────────────────────────────────────────────────
 
     function checkRules(isOccasion, isWithOthers, hasAlternative) {
-      const drinks   = getDrinks();
-      const now      = new Date();
-      const todayQty = getDrinksToday(drinks).length;
-      const weekQty  = getDrinksThisWeek(drinks).length;
-      const lastTs   = getLastDrink(drinks);
+      const drinks    = getDrinks();
+      const now       = new Date();
+      const todayQty  = getDrinksToday(drinks).length;
+      const weekQty   = getDrinksThisWeek(drinks).length;
+      const lastTs    = getLastDrink(drinks);
       const minsSince = lastTs ? minutesAgo(lastTs) : Infinity;
 
       const hardRules = [
@@ -195,9 +354,7 @@
         {
           label:  '≥ 1 hr since last drink',
           passed: minsSince >= 60,
-          reason: lastTs
-            ? `Only ${minsSince} min since your last drink.`
-            : null
+          reason: lastTs ? `Only ${minsSince} min since your last drink.` : null
         },
         {
           label:  '≤ 2 today',
@@ -230,12 +387,12 @@
       const lastEl  = document.getElementById('stat-last');
 
       todayEl.textContent = today;
-      todayEl.className   = `text-2xl font-bold ${today >= 2 ? 'text-red-500' : 'text-slate-700'}`;
+      todayEl.classList.toggle('over-limit', today >= 2);
 
-      weekEl.textContent  = week;
-      weekEl.className    = `text-2xl font-bold ${week >= 4 ? 'text-red-500' : 'text-slate-700'}`;
+      weekEl.textContent = week;
+      weekEl.classList.toggle('over-limit', week >= 4);
 
-      lastEl.textContent  = lastTs ? formatRelative(lastTs) : 'none';
+      lastEl.textContent = lastTs ? formatRelative(lastTs) : 'none';
     }
 
     function renderResult({ hardRules, allHardPass, softWarn }) {
@@ -245,65 +402,52 @@
       const failures = hardRules.filter(r => !r.passed && r.reason);
 
       if (!allHardPass) {
-        // Red
         el.innerHTML = `
-          <div class="bg-red-50 border border-red-200 rounded-2xl p-5 space-y-3">
-            <div class="flex items-center gap-2">
-              <span class="text-2xl">🚫</span>
-              <span class="font-bold text-red-700 text-lg">Not right now.</span>
+          <div class="result-card red">
+            <div class="result-title">
+              <span class="result-emoji">🚫</span>
+              <span class="result-heading">Not right now.</span>
             </div>
-            <ul class="space-y-1.5">
+            <ul class="result-list">
               ${failures.map(f => `
-                <li class="flex items-start gap-2 text-sm text-red-600">
-                  <span class="mt-0.5 shrink-0">✗</span>
-                  <span>${f.reason}</span>
-                </li>`).join('')}
+                <li><span class="icon">✗</span><span>${f.reason}</span></li>
+              `).join('')}
             </ul>
           </div>`;
+
       } else if (softWarn) {
-        // Yellow
         el.innerHTML = `
-          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3">
-            <div class="flex items-center gap-2">
-              <span class="text-2xl">🤔</span>
-              <span class="font-bold text-amber-700 text-lg">Maybe reconsider.</span>
+          <div class="result-card amber">
+            <div class="result-title">
+              <span class="result-emoji">🤔</span>
+              <span class="result-heading">Maybe reconsider.</span>
             </div>
-            <p class="text-sm text-amber-700">You mentioned there's something else you could have. Maybe go with that — you'll likely feel better for it.</p>
-            <div class="pt-1 flex gap-3">
-              <button id="record-btn-soft" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors">
-                Have it anyway
-              </button>
-              <button onclick="document.getElementById('result').classList.add('hidden')" class="flex-1 bg-white border border-amber-300 text-amber-700 text-sm font-semibold py-2.5 rounded-xl transition-colors">
-                Skip it
-              </button>
+            <p class="result-body">You mentioned there's something else you could have. Maybe go with that — you'll likely feel better for it.</p>
+            <div class="btn-row">
+              <button id="record-btn-soft" class="action-btn primary-amber">Have it anyway</button>
+              <button id="skip-btn" class="action-btn secondary-amber">Skip it</button>
             </div>
           </div>`;
-        document.getElementById('record-btn-soft').addEventListener('click', () => {
-          saveDrink();
-          showRecorded();
-        });
+        document.getElementById('record-btn-soft').addEventListener('click', () => { saveDrink(); showRecorded(); });
+        document.getElementById('skip-btn').addEventListener('click', () => el.classList.add('hidden'));
+
       } else {
-        // Green
         el.innerHTML = `
-          <div class="bg-green-50 border border-green-200 rounded-2xl p-5 space-y-3">
-            <div class="flex items-center gap-2">
-              <span class="text-2xl">🥂</span>
-              <span class="font-bold text-green-700 text-lg">Go for it!</span>
+          <div class="result-card green">
+            <div class="result-title">
+              <span class="result-emoji">🥂</span>
+              <span class="result-heading">Go for it!</span>
             </div>
-            <ul class="space-y-1 text-sm text-green-600">
+            <ul class="result-list">
               ${hardRules.map(r => `
-                <li class="flex items-center gap-2">
-                  <span>✓</span><span>${r.label}</span>
-                </li>`).join('')}
+                <li><span class="icon">✓</span><span>${r.label}</span></li>
+              `).join('')}
             </ul>
-            <button id="record-btn" class="w-full bg-green-500 hover:bg-green-600 text-white text-sm font-semibold py-3 rounded-xl transition-colors mt-1">
-              Have a drink
-            </button>
+            <div class="btn-row">
+              <button id="record-btn" class="action-btn primary-green">Have a drink</button>
+            </div>
           </div>`;
-        document.getElementById('record-btn').addEventListener('click', () => {
-          saveDrink();
-          showRecorded();
-        });
+        document.getElementById('record-btn').addEventListener('click', () => { saveDrink(); showRecorded(); });
       }
 
       el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -312,10 +456,10 @@
     function showRecorded() {
       const el = document.getElementById('result');
       el.innerHTML = `
-        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center space-y-1">
-          <div class="text-3xl">🍹</div>
-          <div class="font-bold text-indigo-700">Drink recorded. Enjoy!</div>
-          <div class="text-sm text-indigo-500">Cheers.</div>
+        <div class="result-card indigo">
+          <div class="recorded-emoji">🍹</div>
+          <div class="recorded-title">Drink recorded. Enjoy!</div>
+          <div class="recorded-sub">Cheers.</div>
         </div>`;
       resetQuestions();
       renderStats();
@@ -326,14 +470,14 @@
       const el = document.getElementById('history-list');
 
       if (!drinks.length) {
-        el.innerHTML = '<p class="text-sm text-slate-400 text-center py-2">No drinks recorded yet.</p>';
+        el.innerHTML = '<p class="history-empty">No drinks recorded yet.</p>';
         return;
       }
 
-      el.innerHTML = drinks.map((ts, i) => `
-        <div class="flex items-center justify-between py-2 ${i < drinks.length - 1 ? 'border-b border-slate-100' : ''}">
-          <span class="text-sm text-slate-700">${formatDateTime(ts)}</span>
-          <span class="text-xs text-slate-400">${formatRelative(ts)}</span>
+      el.innerHTML = drinks.map(ts => `
+        <div class="history-item">
+          <span class="history-date">${formatDateTime(ts)}</span>
+          <span class="history-rel">${formatRelative(ts)}</span>
         </div>`).join('');
     }
 
@@ -346,19 +490,10 @@
       group.querySelectorAll('.toggle-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           group.querySelectorAll('.toggle-btn').forEach(b => {
-            b.classList.remove('active-yes', 'active-no',
-              'bg-green-500', 'bg-red-400', 'text-white',
-              'border-green-500', 'border-red-400');
-            b.classList.add('border-slate-300', 'text-slate-500');
+            b.classList.remove('active-yes', 'active-no', 'needs-answer');
           });
-          const val = btn.dataset.val;
-          answers[key] = val === 'yes';
-          btn.classList.remove('border-slate-300', 'text-slate-500');
-          if (val === 'yes') {
-            btn.classList.add('bg-green-500', 'text-white', 'border-green-500');
-          } else {
-            btn.classList.add('bg-red-400', 'text-white', 'border-red-400');
-          }
+          answers[key] = btn.dataset.val === 'yes';
+          btn.classList.add(answers[key] ? 'active-yes' : 'active-no');
           document.getElementById('result').classList.add('hidden');
         });
       });
@@ -367,40 +502,24 @@
     function resetQuestions() {
       Object.keys(answers).forEach(k => answers[k] = null);
       document.querySelectorAll('.toggle-btn').forEach(btn => {
-        btn.classList.remove(
-          'bg-green-500', 'bg-red-400', 'text-white',
-          'border-green-500', 'border-red-400'
-        );
-        btn.classList.add('border-slate-300', 'text-slate-500');
+        btn.classList.remove('active-yes', 'active-no', 'needs-answer');
       });
     }
 
     // ── Check button ──────────────────────────────────────────────────────────
 
     document.getElementById('check-btn').addEventListener('click', () => {
-      if (answers.occasion === null || answers.others === null || answers.alternative === null) {
-        const unanswered = document.querySelector('[data-question]');
-        // Highlight unanswered questions
-        document.querySelectorAll('[data-question]').forEach(group => {
-          const key = group.dataset.question;
-          if (answers[key] === null) {
-            group.querySelectorAll('.toggle-btn').forEach(b => {
-              b.classList.add('border-indigo-400');
-              b.classList.remove('border-slate-300');
-            });
-          }
-        });
-        return;
-      }
-      const results = checkRules(answers.occasion, answers.others, answers.alternative);
-      renderResult(results);
-    });
+      let allAnswered = true;
+      document.querySelectorAll('[data-question]').forEach(group => {
+        const key = group.dataset.question;
+        if (answers[key] === null) {
+          allAnswered = false;
+          group.querySelectorAll('.toggle-btn').forEach(b => b.classList.add('needs-answer'));
+        }
+      });
+      if (!allAnswered) return;
 
-    // ── History chevron ───────────────────────────────────────────────────────
-
-    document.getElementById('history-section').addEventListener('toggle', function () {
-      const chevron = document.getElementById('history-chevron');
-      chevron.style.transform = this.open ? 'rotate(180deg)' : '';
+      renderResult(checkRules(answers.occasion, answers.others, answers.alternative));
     });
 
     // ── Init ──────────────────────────────────────────────────────────────────
