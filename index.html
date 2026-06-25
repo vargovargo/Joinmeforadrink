@@ -201,6 +201,48 @@
     }
     .manual-btn:hover { color: #64748b; }
 
+    /* Datetime log form */
+    .log-form {
+      border-radius: 1rem;
+      padding: 1.25rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .log-form label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 0.375rem;
+    }
+    .log-form input[type="datetime-local"] {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      border: 1px solid #cbd5e1;
+      font-size: 0.875rem;
+      font-family: inherit;
+      color: #334155;
+      background: white;
+      margin-bottom: 0.75rem;
+    }
+    .log-form .btn-row { margin-top: 0; }
+
+    /* Delete button in history */
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #cbd5e1;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 0 0.25rem;
+      line-height: 1;
+      font-family: inherit;
+      transition: color 0.15s;
+      flex-shrink: 0;
+    }
+    .delete-btn:hover { color: #f87171; }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -268,7 +310,7 @@
     <div id="result" class="hidden"></div>
 
     <!-- History -->
-    <details class="card history">
+    <details id="history-section" class="card history">
       <summary>
         Drink history
         <svg class="history-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -293,9 +335,20 @@
       }
     }
 
-    function saveDrink() {
+    function saveDrink(ts) {
       const drinks = getDrinks();
-      drinks.push(new Date().toISOString());
+      drinks.push(ts || new Date().toISOString());
+      drinks.sort();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(drinks));
+      renderStats();
+      renderHistory();
+      const section = document.getElementById('history-section');
+      section.open = true;
+      setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    }
+
+    function deleteDrink(ts) {
+      const drinks = getDrinks().filter(d => d !== ts);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(drinks));
       renderStats();
       renderHistory();
@@ -495,8 +548,15 @@
       el.innerHTML = drinks.map(ts => `
         <div class="history-item">
           <span class="history-date">${formatDateTime(ts)}</span>
-          <span class="history-rel">${formatRelative(ts)}</span>
+          <div style="display:flex;align-items:center;gap:0.5rem">
+            <span class="history-rel">${formatRelative(ts)}</span>
+            <button class="delete-btn" data-ts="${ts}" title="Remove">×</button>
+          </div>
         </div>`).join('');
+
+      el.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => deleteDrink(btn.dataset.ts));
+      });
     }
 
     // ── Toggle buttons ────────────────────────────────────────────────────────
@@ -543,8 +603,30 @@
     // ── Manual entry ─────────────────────────────────────────────────────────
 
     document.getElementById('manual-btn').addEventListener('click', () => {
-      saveDrink();
-      showRecorded();
+      const el = document.getElementById('result');
+      el.classList.remove('hidden');
+      const now = new Date();
+      const localISO = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+        .toISOString().slice(0, 16);
+      el.innerHTML = `
+        <div class="log-form">
+          <label>When did you have it?</label>
+          <input type="datetime-local" id="manual-dt" value="${localISO}" max="${localISO}" />
+          <div class="btn-row">
+            <button id="manual-confirm" class="action-btn primary-green">Log it</button>
+            <button id="manual-cancel" class="action-btn secondary-amber">Cancel</button>
+          </div>
+        </div>`;
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('manual-confirm').addEventListener('click', () => {
+        const val = document.getElementById('manual-dt').value;
+        if (!val) return;
+        saveDrink(new Date(val).toISOString());
+        showRecorded();
+      });
+      document.getElementById('manual-cancel').addEventListener('click', () => {
+        el.classList.add('hidden');
+      });
     });
 
     // ── Init ──────────────────────────────────────────────────────────────────
