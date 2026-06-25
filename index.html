@@ -184,6 +184,23 @@
     .history-date { font-size: 0.875rem; color: #334155; }
     .history-rel  { font-size: 0.75rem; color: #94a3b8; }
 
+    /* Manual entry button */
+    .manual-btn {
+      display: block;
+      width: 100%;
+      margin-top: 0.625rem;
+      background: none;
+      border: none;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 0.25rem;
+      font-family: inherit;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .manual-btn:hover { color: #64748b; }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -244,6 +261,7 @@
       </div>
 
       <button id="check-btn" class="check-btn">Check</button>
+      <button id="manual-btn" class="manual-btn">Log a drink anyway</button>
     </div>
 
     <!-- Result Card -->
@@ -520,6 +538,13 @@
       if (!allAnswered) return;
 
       renderResult(checkRules(answers.occasion, answers.others, answers.alternative));
+    });
+
+    // ── Manual entry ─────────────────────────────────────────────────────────
+
+    document.getElementById('manual-btn').addEventListener('click', () => {
+      saveDrink();
+      showRecorded();
     });
 
     // ── Init ──────────────────────────────────────────────────────────────────
